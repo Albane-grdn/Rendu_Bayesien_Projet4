@@ -14,9 +14,6 @@ coeff <- data.frame(
 )
 coeff <- coeff[-c(nrow(coeff)),]
 
-#-------------------------------------------------------------------------------
-# CATERPILLAR PLOT ONLY SIGNI
-#-------------------------------------------------------------------------------
 png(file.path(p.cater, paste0("caterpilar_",env.cat$mod.names,".png")),
     # width = 600,
     # height = 600,
