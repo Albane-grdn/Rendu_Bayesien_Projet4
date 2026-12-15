@@ -163,20 +163,20 @@ ordre_sites <- continu|>
   summarise(premiere = min(debut), .groups = "drop")|>
   arrange(region, premiere) |>
   pull(site)
-segments$site <- factor(segments$site, levels = ordre_sites)
+continu$site <- factor(continu$site, levels = ordre_sites)
 
 ### Figure --------------------------------------------------------------------- 
 png(file.path(p.figures,paste0("ech.sites.png")),
     width = 1000,
     height = 800)
-ggplot(segments) +
+ggplot(continu) +
   geom_rect(aes(xmin = debut - 0.5, xmax = fin + 0.5,
                 ymin = as.numeric(site) - 0.4,
                 ymax = as.numeric(site) + 0.4,
                 fill = region)) +
   scale_fill_manual(values = pal) +
-  scale_y_continuous(breaks = seq_along(levels(segments$site)),
-                     labels = levels(segments$site),
+  scale_y_continuous(breaks = seq_along(levels(continu$site)),
+                     labels = levels(continu$site),
                      expand = c(0.01, 0.01)) +
   scale_x_continuous(breaks = seq(1990, 2007, 1),
                      limits = c(1989.5, 2007.5)) +
