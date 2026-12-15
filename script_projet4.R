@@ -446,7 +446,7 @@ init2 <- list(a = 0.5)
 inits <- list(init1,init2)
 
 ### Prameters to save ---------------------------------------------------------- 
-params <- c("a")
+params <- c("a", "y")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.null <- function(){
@@ -482,6 +482,12 @@ apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.null <- data.frame(model = 'a + offset', DIC = chicks.null$BUGSoutput$DIC)
+
+### saved for figures ----------------------------------------------------------
+env.null <- new.env()
+env.null$mod <- chicks.null
+env.null$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.null$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 
 ## Regions ---------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
@@ -531,9 +537,6 @@ apply(chicks.region$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sa
 apply(chicks.region$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
 apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
 
-env.reg <- new.env()
-env.reg$mod <- chicks.region
-source("caterpillar_plots.R", local = env.reg)
-
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.region <- data.frame(model = 'a + offset + region', DIC = chicks.region$BUGSoutput$DIC)
+
