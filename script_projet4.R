@@ -435,6 +435,7 @@ tetras_prop$N_repro <- tetras |>
 # ANALYSIS ---------------------------------------------------------------------
 set.seed(2026)
 n.obs <- nrow(tetras)
+
 ## Null ------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.null <- list(y = tetras$jeunes,
@@ -540,3 +541,161 @@ apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/10
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.region <- data.frame(model = 'a + offset + region', DIC = chicks.region$BUGSoutput$DIC)
 
+
+## NAO ---------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.nao <- list(y = tetras$jeunes,
+                    offset = tetras$poules,
+                    nao = as.factor(tetras$NAOdjfm),
+                    n.obs = n.obs)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a = -0.5, c = -0.5)
+init2 <- list(a = 0.5, c = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a", "c")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.nao <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a + c * nao[i]
+  }
+  # priors 
+  a ~ dnorm(0,0.001) 
+  c ~ dnorm(0,0.001)
+}
+
+chicks.nao <- jags(data = data.nao,
+                      inits = inits,
+                      parameters.to.save = params,
+                      model.file = chicks.mod.nao,
+                      n.chains = 2,
+                      n.iter = 5000,
+                      n.burnin = 2500,
+                      n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.nao, ask = FALSE, mfrow = c(1,3)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.nao # Rhat/n.eff ok 
+
+head(chicks.nao$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.nao$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.nao$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.nao <- data.frame(model = 'a + offset + nao', DIC = chicks.nao$BUGSoutput$DIC)
+
+
+## Regions + NAO ----------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.region.nao <- list(y = tetras$jeunes,
+                 offset = tetras$poules,
+                 region = as.factor(tetras$region),
+                 nao = as.factor(tetras$NAOdjfm),
+                 n.obs = n.obs)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a = -0.5, b = -0.5, c = -0.5)
+init2 <- list(a = 0.5, b = 0.5, c = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a", "b", "c")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.region.nao <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a + b * region[i] + c * nao[i]
+  }
+  # priors 
+  a ~ dnorm(0,0.001) 
+  b ~ dnorm(0,0.001)
+  c ~ dnorm(0,0.001)
+}
+
+chicks.region.nao <- jags(data = data.region.nao,
+                   inits = inits,
+                   parameters.to.save = params,
+                   model.file = chicks.mod.region.nao,
+                   n.chains = 2,
+                   n.iter = 5000,
+                   n.burnin = 2500,
+                   n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.region.nao, ask = FALSE, mfrow = c(2,2)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.region.nao # Rhat/n.eff ok 
+
+head(chicks.region.nao$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.region.nao <- data.frame(model = 'a + offset + nao', DIC = chicks.region.nao$BUGSoutput$DIC)
+
+
+## NAO + NAO² ------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.nao2 <- list(y = tetras$jeunes,
+                 offset = tetras$poules,
+                 nao = as.factor(tetras$NAOdjfm),
+                 n.obs = n.obs)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a = -0.5, c = -0.5, c.quad = - 0.5)
+init2 <- list(a = 0.5, c = 0.5, c.quad = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a", "c", "c.quad")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.nao2 <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a + c * nao[i] + c.quad * (nao[i])^2
+  }
+  # priors 
+  a ~ dnorm(0,0.001) 
+  c ~ dnorm(0,0.001)
+  c.quad ~ dnorm(0,0.001)
+}
+
+chicks.nao2 <- jags(data = data.nao2,
+                   inits = inits,
+                   parameters.to.save = params,
+                   model.file = chicks.mod.nao2,
+                   n.chains = 2,
+                   n.iter = 5000,
+                   n.burnin = 2500,
+                   n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.nao2, ask = FALSE, mfrow = c(2,2)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.nao2 # Rhat/n.eff ok 
+
+head(chicks.nao2$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.nao2$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.nao2$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.nao2 <- data.frame(model = 'a + offset + nao', DIC = chicks.nao2$BUGSoutput$DIC)
