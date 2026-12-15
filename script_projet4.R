@@ -438,7 +438,7 @@ n.obs <- nrow(tetras)
 ## Null ------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.null <- list(y = tetras$jeunes,
-                        offset = tetras$poules,
+                  offset = tetras$poules,
                   n.obs = n.obs)
 ### Inits ----------------------------------------------------------------------
 init1 <- list(a = -0.5)
@@ -446,7 +446,7 @@ init2 <- list(a = 0.5)
 inits <- list(init1,init2)
 
 ### Prameters to save ---------------------------------------------------------- 
-params <- c("a","y")
+params <- c("a")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.null <- function(){
@@ -461,10 +461,79 @@ chicks.mod.null <- function(){
 }
 
 chicks.null <- jags(data = data.null,
-                        inits = inits,
-                        parameters.to.save = params,
-                        model.file = chicks.mod.null,
-                        n.chains = 2,
-                        n.iter = 5000,
-                        n.burnin = 2500,
-                        n.thin = 1)
+                    inits = inits,
+                    parameters.to.save = params,
+                    model.file = chicks.mod.null,
+                    n.chains = 2,
+                    n.iter = 5000,
+                    n.burnin = 2500,
+                    n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.null, ask = FALSE, mfrow = c(1,2)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.null # Rhat/n.eff ok 
+
+head(chicks.null$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.null$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.null$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.null <- data.frame(model = 'a + offset', DIC = chicks.null$BUGSoutput$DIC)
+
+## Regions ---------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.region <- list(y = tetras$jeunes,
+                    offset = tetras$poules,
+                    region = as.factor(tetras$region),
+                    n.obs = n.obs)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a = -0.5, b = -0.5)
+init2 <- list(a = 0.5, b = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------- 
+params <- c("a", "b")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.region <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a + b * region[i]
+  }
+  # priors 
+  a ~ dnorm(0,0.001) 
+  b ~ dnorm(0,0.001)
+}
+
+chicks.region <- jags(data = data.region,
+                      inits = inits,
+                      parameters.to.save = params,
+                      model.file = chicks.mod.region,
+                      n.chains = 2,
+                      n.iter = 5000,
+                      n.burnin = 2500,
+                      n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.region, ask = FALSE, mfrow = c(1,3)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.region # Rhat/n.eff ok 
+
+head(chicks.region$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.region$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.region$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+env.reg <- new.env()
+env.reg$mod <- chicks.region
+source("caterpillar_plots.R", local = env.reg)
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.region <- data.frame(model = 'a + offset + region', DIC = chicks.region$BUGSoutput$DIC)
