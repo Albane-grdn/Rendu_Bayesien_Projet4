@@ -9,6 +9,8 @@ library("tidyr")
 library("birdcolors")
 library("grid")
 library("gridExtra")
+library("R2jags")
+
 
 # DATA -------------------------------------------------------------------------
 path <- getwd()
@@ -431,10 +433,38 @@ tetras_prop$N_repro <- tetras |>
 
 
 # ANALYSIS ---------------------------------------------------------------------
-## Data ------------------------------------------------------------------------
-colnames(tetras)
-dim(tetras)
+set.seed(2026)
+n.obs <- nrow(tetras)
+## Null ------------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.null <- list(y = tetras$jeunes,
+                        offset = tetras$poules,
+                  n.obs = n.obs)
+### Inits ----------------------------------------------------------------------
+init1 <- list(a = -0.5)
+init2 <- list(a = 0.5)
+inits <- list(init1,init2)
 
-## Prior ----------------------------------------------------------------------- 
+### Prameters to save ---------------------------------------------------------- 
+params <- c("a","y")
 
-## Null model ------------------------------------------------------------------
+### Model ---------------------------------------------------------------------- 
+chicks.mod.null <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a
+  }
+  # priors 
+  a ~ dnorm(0,0.001) 
+}
+
+chicks.null <- jags(data = data.null,
+                        inits = inits,
+                        parameters.to.save = params,
+                        model.file = chicks.mod.null,
+                        n.chains = 2,
+                        n.iter = 5000,
+                        n.burnin = 2500,
+                        n.thin = 1)
