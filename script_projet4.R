@@ -20,7 +20,10 @@ pal <- birdcolors::bird_colors("Agami_Heron", ncols = n_regions)
 pal <- setNames(pal, levels(factor(segments$region)))
 
 # QUESTION 1--------------------------------------------------------------------
-## Représentation 1 : effort échantillonnage ----------------------------------- 
+## Représentation 1 : Abondance d'adultes et de jeunes -------------------------
+
+## Représentation 2 : effort échantillonnage ----------------------------------- 
+
 continu <- tetras |>
   distinct(site, region, annee) |>         
   arrange(site, annee) |>
@@ -61,7 +64,6 @@ ggplot(segments) +
         axis.text.x = element_text(size = 12))
 dev.off()
 
-## Représentation 2 : Abondance d'adultes et de jeunes ------------------------- 
 
 
 ## Représentation 3 : Données climatiques  ------------------------------------- 
