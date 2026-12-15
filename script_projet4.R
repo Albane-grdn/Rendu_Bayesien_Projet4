@@ -7,6 +7,8 @@ library("ggplot2")
 library("dplyr")
 library("tidyr")
 library("birdcolors")
+library("grid")
+library("gridExtra")
 
 # DATA -------------------------------------------------------------------------
 path <- 'C:/Users/alban/Desktop/UM_MONTPELLIER/M2 RAINET/UE BAYESIEN/Rendu_projet4/Rendu_Bayesien_Projet4'
@@ -17,13 +19,13 @@ tetras <- read.csv2(file.path(path, "tetras.csv"))
 # PALETTES ---------------------------------------------------------------------
 n_regions <- n_distinct(tetras$region)
 pal <- birdcolors::bird_colors("Agami_Heron", ncols = n_regions)
-pal <- setNames(pal, levels(factor(segments$region)))
+pal <- setNames(pal, levels(factor(tetras$region)))
 
 # QUESTION 1--------------------------------------------------------------------
 ## Représentation 1 : Abondance d'adultes et de jeunes -------------------------
 
 ## Représentation 2 : effort échantillonnage ----------------------------------- 
-
+### Data --------------------------------------------------------------------- 
 continu <- tetras |>
   distinct(site, region, annee) |>         
   arrange(site, annee) |>
@@ -41,6 +43,7 @@ ordre_sites <- continu|>
   pull(site)
 segments$site <- factor(segments$site, levels = ordre_sites)
 
+### Figure --------------------------------------------------------------------- 
 png(file.path(p.figures,paste0("ech.sites.png")),
     width = 1000,
     height = 800)
@@ -64,10 +67,79 @@ ggplot(segments) +
         axis.text.x = element_text(size = 12))
 dev.off()
 
+# Moyenne et sd du suivi sur l'ensemble des sites
+suivi_tot <- tetras  |>
+  distinct(site, annee) |>
+  count(site, name = "n_annees")  |>
+  summarise(moyenne    = mean(n_annees),
+            ecart_type = sd(n_annees),
+            n_sites    = n())
 
+# Moyenne et sd du suivi pour les sites par région
+suivi_rgn <- tetras  |>
+              distinct(site, region, annee)  |>
+              count(site, region, name = "n_annees")  |>
+              group_by(region)  |>
+              summarise(moyenne    = mean(n_annees),
+                        ecart_type = sd(n_annees),
+                        n_sites    = n())
+
+png(file.path(p.figures,paste0("tab.suivi.tot.png")),
+    width = 1000,
+    height = 800)
+grid.table(suivi_tot)
+dev.off()
 
 ## Représentation 3 : Données climatiques  ------------------------------------- 
+# Récupérer les données au format numérique (une donnée de NAO par année quel 
+# que soit la région ou le site) 
 
+### Data ----------------------------------------------------------------------- 
+tetras$NAOdjfm <- as.numeric(tetras$NAOdjfm)
+NAOw <- data.frame(annee = unique(tetras$annee), NAO = unique(tetras$NAOdjfm))
+
+# Tab de stat descriptive de la NAOdjfm
+NAO_descr <- data.frame(periode = c("1990-1995", "1996-2001", "2002-2007")
+                        ,mean = rep(NA, 3), sd = rep(NA, 3))
+# 1990-1995
+NAO_descr[1,2] <-  mean(NAOw[1:6,2])
+NAO_descr[1,3] <-  sd(NAOw[1:6,2])
+# 1996-2001
+NAO_descr[2,2] <-  mean(NAOw[7:12,2])
+NAO_descr[2,3] <-  sd(NAOw[7:12,2])
+# 2002-2007
+NAO_descr[3,2] <-  mean(NAOw[13:18,2])
+NAO_descr[3,3] <-  sd(NAOw[13:18,2])
+
+periodes <- NAO_descr %>% 
+  separate(periode, into = c("debut", "fin"), sep = "-", # exraction de la date de début et de fin 
+           convert = TRUE, remove = FALSE) %>%
+  mutate(label = sprintf("%.2f ± %.2f", mean, sd), # création du label à projeter sur l'histo 
+         y = max(NAOw$NAO) + 0.5) # position du label 
+
+### Figure --------------------------------------------------------------------- 
+png(file.path(p.figures,paste0("NAOdjfm.png")),
+    width = 800,
+    height = 300)
+ggplot(NAOw) +
+  geom_col(aes(x = annee, y = NAO),fill = "#274669")+
+  geom_segment(data = periodes,
+               aes(x = debut - 0.4, xend = fin + 0.4, y = y, yend = y),
+               linewidth = 1) +
+  geom_text(data = periodes,
+            aes(x = (debut + fin) / 2, y = y, label = label),
+            vjust = -0.6, size = 4.5) +
+    scale_x_continuous(breaks = seq(1990, 2007, 1),
+                       limits = c(1989.5, 2007.5)) +
+    labs(x = "Année", y = "NAOdjfm") +
+    # scale_fill_manual(values = "#274669") +
+    theme_minimal() +
+    theme(panel.grid.major.y = element_blank(),
+          panel.grid.minor = element_blank(),
+          legend.text  = element_text(size = 12),
+          axis.text.y = element_text(size = 12),
+          axis.text.x = element_text(size = 12))
+dev.off()
 
 ## Nb d'individus par région --------------------------------------------------- 
 pl.regions <- tetras|>
