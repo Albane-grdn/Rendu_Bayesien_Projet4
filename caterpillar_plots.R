@@ -1,14 +1,7 @@
 # à inclure au début pour les paths 
-# dir.create(file.path(p.figures, "/caterpillar"), recursive = T) 
-# p.cater <- file.path(p.figures, "/caterpillar")
 
 # à inclure à la fin de chaque modèle 
 ### saved for figures ----------------------------------------------------------
-# env.cat <- new.env()
-# env.cat$mod <- chicks.region
-# env.cat$mean <- apply(chicks.region$BUGSoutput$sims.matrix, 2, mean)
-# env.cat$IC95 <- apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
-# env.cat$mod.names <- "chicks.region"
 
 source(file = file.path(path,"caterpillar_plots.R"))
 # 
