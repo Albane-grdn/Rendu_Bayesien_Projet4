@@ -95,7 +95,7 @@ grid.table(suivi_rgn, rows = NULL)
 dev.off()
 
 
-## Représentation 2 : Abondance d'adultes et de jeunes -------------------------
+## Représentation 2 et 3: Abondance d'adultes et de jeunes ---------------------
 
 #' On divise la période totale (1990-2007) en trois périodes de 6 ans selon les
 #' disparités dans l'effort d'échantillonnage: 
@@ -129,6 +129,7 @@ plot_9007 <-ggplot(tetras_longer_all_year,
                        fill = class)) +
   geom_col(position = "dodge")+
   scale_fill_manual(values = c("cadetblue3","royalblue3"))  +
+  scale_y_continuous(limits = c(0, 5400)) +
   labs(
     x = "Régions",
     y = "Nombre cummulé d'individus détectés à chaque sites par région",
@@ -143,13 +144,20 @@ tetras_longer_reg_9095 <- tetras_longer_reg %>%
   filter(annee %in% list_9095)
 unique(tetras_longer_reg_9095$annee)
 
+#effectifs
+tetras_longer_reg_9095 <- tetras_longer_reg_9095 %>% 
+  group_by(region, class) %>% 
+  summarise(
+    N_tot = sum(N_tot, na.rm = TRUE)
+  )
+
 plot_9095 <- ggplot(tetras_longer_reg_9095,
                     aes(x = region,
                         y = N_tot,
                         fill = class)) +
   geom_col(position = "dodge")+
   scale_fill_manual(values = c("cadetblue3","royalblue3"))  +
-  scale_y_continuous(limits = c(0, max(tetras_longer_reg$N_tot))) +
+  scale_y_continuous(limits = c(0, 5400)) +
   labs(
     x = "Régions",
     y = "Nombre cummulé d'individus détectés à chaque sites par région",
@@ -164,13 +172,20 @@ tetras_longer_reg_9601 <- tetras_longer_reg %>%
   filter(annee %in% list_9601)
 unique(tetras_longer_reg_9601$annee)
 
+#effectifs
+tetras_longer_reg_9601 <- tetras_longer_reg_9601 %>% 
+  group_by(region, class) %>% 
+  summarise(
+    N_tot = sum(N_tot, na.rm = TRUE)
+  )
+
 plot_9601 <- ggplot(tetras_longer_reg_9601,
                     aes(x = region,
                         y = N_tot,
                         fill = class)) +
   geom_col(position = "dodge")+
   scale_fill_manual(values = c("cadetblue3","royalblue3")) +
-  scale_y_continuous(limits = c(0, max(tetras_longer_reg$N_tot)))  +
+  scale_y_continuous(limits = c(0, 5400)) +
   labs(
     x = "Régions",
     y = "Nombre cummulé d'individus détectés à chaque sites par région",
@@ -186,13 +201,20 @@ tetras_longer_reg_0207 <- tetras_longer_reg %>%
   filter(annee %in% list_0207)
 unique(tetras_longer_reg_0207$annee)
 
+#effectifs
+tetras_longer_reg_0207 <- tetras_longer_reg_0207 %>% 
+  group_by(region, class) %>% 
+  summarise(
+    N_tot = sum(N_tot, na.rm = TRUE)
+  )
+
 plot_0207 <- ggplot(tetras_longer_reg_0207,
                     aes(x = region,
                         y = N_tot,
                         fill = class)) +
   geom_col(position = "dodge")+
   scale_fill_manual(values = c("cadetblue3","royalblue3"))  +
-  scale_y_continuous(limits = c(0, max(tetras_longer_reg$N_tot))) +
+  scale_y_continuous(limits = c(0, 5400)) +
   labs(
     x = "Régions",
     y = "Nombre cummulé d'individus détectés à chaque sites par région",
@@ -200,6 +222,19 @@ plot_0207 <- ggplot(tetras_longer_reg_0207,
     title = "Abondance des grands tétras de 2002 à 2007 dans les Alpes françaises"
   ) + 
   theme_light()  
+
+tetras_longer_reg_periods <- cbind(tetras_longer_reg_9095,
+                                   tetras_longer_reg_9601, 
+                                   tetras_longer_reg_0207)
+tetras_longer_reg_periods <- tetras_longer_reg_periods[,-c(4,5,7,8)]
+tetras_longer_reg_periods <- tetras_longer_reg_periods %>% 
+  rename("region" = "region...1",
+         "classes" = "class...2",
+         "N_tot_9095" = "N_tot...3",
+         "N_tot_9601" = "N_tot...6",
+         "N_tot_0207" = "N_tot...9")
+
+grid.table(tetras_longer_reg_periods, rows = NULL)
 
 ### Figures par sites ----------------------------------------------------------
 #'On cherche à rendre compte des éventuelles disparités d'abondances par régions selon 
@@ -307,6 +342,10 @@ png(file.path(p.figures,paste0("abondance_0207.png")),
 plot_0207
 dev.off()  
 
+png(file.path(p.figures,paste0("tab.abondances.regions.tot.png")))
+grid.table(tetras_longer_reg_periods, rows = NULL)
+dev.off()  
+
 png(file.path(p.figures,paste0("abondance_sites_90.png")),
     width = 600,
     height = 400)
@@ -325,7 +364,7 @@ png(file.path(p.figures,paste0("abondance_sites_02.png")),
 plot_02
 dev.off()  
 
-## Représentation 3 : Données climatiques  ------------------------------------- 
+## Représentation 4 : Données climatiques  ------------------------------------- 
 # Récupérer les données au format numérique (une donnée de NAO par année quel 
 # que soit la région ou le site) 
 
@@ -742,7 +781,7 @@ env.cat$mod.names <- "chicks.nao2"
 source(file = file.path(path,"caterpillar_plots.R"))
 rm(env.cat)
 
-## region + NAO + NAO² ------------------------------------------------------------------
+## Region + NAO + NAO² ------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.rgn.nao2 <- list(y = tetras$jeunes,
                   offset = tetras$poules,
