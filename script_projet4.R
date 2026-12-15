@@ -80,14 +80,14 @@ suivi_rgn <- tetras  |>
               distinct(site, region, annee)  |>
               count(site, region, name = "n_annees")  |>
               group_by(region)  |>
-              summarise(moyenne    = mean(n_annees),
-                        ecart_type = sd(n_annees),
+              summarise(moyenne    = round(mean(n_annees), digits = 2),
+                        ecart_type = round(sd(n_annees), digits = 2),
                         n_sites    = n())
 
 png(file.path(p.figures,paste0("tab.suivi.tot.png")),
-    width = 1000,
-    height = 800)
-grid.table(suivi_tot)
+    width = 300,
+    height = 200)
+grid.table(suivi_rgn, rows = NULL)
 dev.off()
 
 ## Représentation 3 : Données climatiques  ------------------------------------- 
@@ -120,7 +120,7 @@ periodes <- NAO_descr %>%
 ### Figure --------------------------------------------------------------------- 
 png(file.path(p.figures,paste0("NAOdjfm.png")),
     width = 800,
-    height = 300)
+    height = 400)
 ggplot(NAOw) +
   geom_col(aes(x = annee, y = NAO),fill = "#274669")+
   geom_segment(data = periodes,
@@ -136,9 +136,11 @@ ggplot(NAOw) +
     theme_minimal() +
     theme(panel.grid.major.y = element_blank(),
           panel.grid.minor = element_blank(),
-          legend.text  = element_text(size = 12),
+          legend.text  = element_text(size = 14),
           axis.text.y = element_text(size = 12),
-          axis.text.x = element_text(size = 12))
+          axis.text.x = element_text(size = 12),
+          axis.title.y = element_text(size = 14),
+          axis.title.x = element_text(size = 14))
 dev.off()
 
 ## Nb d'individus par région --------------------------------------------------- 
