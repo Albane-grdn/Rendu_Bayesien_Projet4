@@ -11,13 +11,16 @@ library("grid")
 library("gridExtra")
 library("R2jags")
 
-
 # DATA -------------------------------------------------------------------------
 path <- getwd()
 p.raw.data <- file.path(path, "/data/raw")
 # p.figures <- dir.create(file.path(path, "/figures"), recursive = TRUE)
 p.figures <- file.path(path, "/figures")
+dir.create(file.path(p.figures, "/caterpillar"), recursive = T)
+p.cater <- file.path(p.figures, "/caterpillar")
+
 tetras <- read.csv2(file.path(p.raw.data, "tetras.csv"))
+
 
 # PALETTES ---------------------------------------------------------------------
 n_regions <- n_distinct(tetras$region)
@@ -484,12 +487,15 @@ apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.null <- data.frame(model = 'a + offset', DIC = chicks.null$BUGSoutput$DIC)
 
-### saved for figures ----------------------------------------------------------
-env.null <- new.env()
-env.null$mod <- chicks.null
-env.null$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
-env.null$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+### Save for figures ----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.null
+env.cat$mean <- apply(chicks.null$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.null"
 
+source(file = file.path(path,"caterpillar_plots.R"))
+rm(env.cat)
 ## Regions ---------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.region <- list(y = tetras$jeunes,
@@ -541,8 +547,16 @@ apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/10
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.region <- data.frame(model = 'a + offset + region', DIC = chicks.region$BUGSoutput$DIC)
 
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.region
+env.cat$mean <- apply(chicks.region$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.region"
 
-## NAO ---------------------------------------------------------------------
+source(file = file.path(path,"caterpillar_plots.R"))
+rm(env.cat)
+## NAO -------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.nao <- list(y = tetras$jeunes,
                     offset = tetras$poules,
@@ -593,6 +607,15 @@ apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)#
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.nao <- data.frame(model = 'a + offset + nao', DIC = chicks.nao$BUGSoutput$DIC)
 
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.nao
+env.cat$mean <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.nao"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+rm(env.cat)
 
 ## Regions + NAO ----------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
@@ -647,6 +670,15 @@ apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.region.nao <- data.frame(model = 'a + offset + nao', DIC = chicks.region.nao$BUGSoutput$DIC)
 
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.region.nao
+env.cat$mean <- apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.region.nao"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+rm(env.cat)
 
 ## NAO + NAO² ------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
@@ -699,3 +731,81 @@ apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 
 ### DIC ------------------------------------------------------------------------
 DIC.chicks.nao2 <- data.frame(model = 'a + offset + nao', DIC = chicks.nao2$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.nao2
+env.cat$mean <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.nao2"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+rm(env.cat)
+
+## region + NAO + NAO² ------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.rgn.nao2 <- list(y = tetras$jeunes,
+                  offset = tetras$poules,
+                  region = as.factor(tetras$region),
+                  nao = as.factor(tetras$NAOdjfm),
+                  n.obs = n.obs)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a = -0.5, b = -0.5, c = -0.5, c.quad = - 0.5)
+init2 <- list(a = 0.5, b = 0.5, c = 0.5, c.quad = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a", "b", "c", "c.quad")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.rgn.nao2 <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) +
+      a + 
+      b * region[i] +
+      c * nao[i] + 
+      c.quad * (nao[i])^2
+  }
+  # priors 
+  a ~ dnorm(0,0.001) 
+  b ~ dnorm(0,0.001) 
+  c ~ dnorm(0,0.001)
+  c.quad ~ dnorm(0,0.001)
+}
+
+chicks.rgn.nao2 <- jags(data = data.rgn.nao2,
+                    inits = inits,
+                    parameters.to.save = params,
+                    model.file = chicks.mod.rgn.nao2,
+                    n.chains = 2,
+                    n.iter = 7500,
+                    n.burnin = 2500,
+                    n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.rgn.nao2, ask = FALSE, mfrow = c(2,3)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.rgn.nao2 # Rhat ok - n.eff bof à 5000 iter, okay à 7500 iter
+
+head(chicks.rgn.nao2$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+chicks.rgn.nao2 <- data.frame(model = 'a + offset + rgn + nao + nao²', DIC = chicks.rgn.nao2$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.rgn.nao2
+env.cat$mean <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.rgn.nao2"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+rm(env.cat)
