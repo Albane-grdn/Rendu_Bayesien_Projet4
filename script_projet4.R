@@ -11,10 +11,11 @@ library("grid")
 library("gridExtra")
 
 # DATA -------------------------------------------------------------------------
-path <- 'C:/Users/alban/Desktop/UM_MONTPELLIER/M2 RAINET/UE BAYESIEN/Rendu_projet4/Rendu_Bayesien_Projet4'
-p.figures <- dir.create(file.path(path, "/figures"), recursive = TRUE)
+path <- getwd()
+p.raw.data <- file.path(path, "/data/raw")
+# p.figures <- dir.create(file.path(path, "/figures"), recursive = TRUE)
 p.figures <- file.path(path, "/figures")
-tetras <- read.csv2(file.path(path, "tetras.csv"))
+tetras <- read.csv2(file.path(p.raw.data, "tetras.csv"))
 
 # PALETTES ---------------------------------------------------------------------
 n_regions <- n_distinct(tetras$region)
@@ -23,6 +24,127 @@ pal <- setNames(pal, levels(factor(tetras$region)))
 
 # QUESTION 1--------------------------------------------------------------------
 ## Représentation 1 : Abondance d'adultes et de jeunes -------------------------
+
+#' On divise la période totale (1990-2007) en trois périodes de 6 ans selon les
+#' disparités dans l'effort d'échantillonnage: 
+#' - de 1990 à 1995,
+#' - de 1996 à 2001, 
+#' - de 2002 à 2007.
+
+### Data -----------------------------------------------------------------------
+tetras_longer <- tetras %>% 
+  #Alongement du df = colonne classe (poule/poussin) et N (nombre d'individus)
+  pivot_longer(cols="poules":"jeunes", names_to = "class",
+               values_to = "N", values_drop_na = FALSE) %>% 
+  #Regroupement par régions: N_tot = somme cummulées de N de chaque sites par régions, années et classes
+  group_by(region, annee, class) %>%
+  summarise(N_tot = sum(N, na.rm = TRUE), .groups = "drop")
+
+
+### Figures --------------------------------------------------------------------
+#### Toutes années comprises
+plot_9007 <-ggplot(tetras_longer,
+                   aes(x = region,
+                       y = N_tot,
+                       fill = class)) +
+  geom_col(position = "dodge") + 
+  theme_light()  +
+  scale_fill_manual(values = c("cadetblue3","royalblue3")) +
+  labs(
+    x = "Régions",
+    y = "Nombre cummulé d'individus détectés à chaque sites par région",
+    fill = "Classe d'âge",
+    title = "Abondance des grands tétras de 1990 à 2007 dans les Alpes françaises"
+  )
+
+#### Abondance 1990-1995
+list_9095 <- 1990:1995
+tetras_longer_9095 <- tetras_longer %>% 
+  filter(annee %in% list_9095)
+unique(tetras_longer_9095$annee)
+
+plot_9095 <- ggplot(tetras_longer_9095,
+                    aes(x = region,
+                        y = N_tot,
+                        fill = class)) +
+  geom_col(position = "dodge") + 
+  theme_light()  +
+  scale_fill_manual(values = c("cadetblue3","royalblue3")) +
+  labs(
+    x = "Régions",
+    y = "Nombre cummulé d'individus détectés à chaque sites par région",
+    fill = "Classe d'âge",
+    title = "Abondance des grands tétras de 1990 à 1995 dans les Alpes françaises"
+  )
+
+#### Abondance 1996-2001
+list_9601 <- 1996:2001
+tetras_longer_9601 <- tetras_longer %>% 
+  filter(annee %in% list_9601)
+unique(tetras_longer_9601$annee)
+
+plot_9601 <- ggplot(tetras_longer_9601,
+                    aes(x = region,
+                        y = N_tot,
+                        fill = class)) +
+  geom_col(position = "dodge") + 
+  theme_light()  +
+  scale_fill_manual(values = c("cadetblue3","royalblue3")) +
+  labs(
+    x = "Régions",
+    y = "Nombre cummulé d'individus détectés à chaque sites par région",
+    fill = "Classe d'âge",
+    title = "Abondance des grands tétras de 1996 à 2001 dans les Alpes françaises"
+  )
+
+
+#### Abondance 1996-2001
+list_0207 <- 2002:2007
+tetras_longer_0207 <- tetras_longer %>% 
+  filter(annee %in% list_0207)
+unique(tetras_longer_0207$annee)
+
+plot_0207 <- ggplot(tetras_longer_0207,
+                    aes(x = region,
+                        y = N_tot,
+                        fill = class)) +
+  geom_col(position = "dodge") + 
+  theme_light()  +
+  scale_fill_manual(values = c("cadetblue3","royalblue3")) +
+  labs(
+    x = "Régions",
+    y = "Nombre cummulé d'individus détectés à chaque sites par région",
+    fill = "Classe d'âge",
+    title = "Abondance des grands tétras de 2002 à 2007 dans les Alpes françaises"
+  )
+
+
+### Enregistrer ----------------------------------------------------------------
+
+png(file.path(p.figures,paste0("abondance_tot.png")),
+    width = 600,
+    height = 400)
+plot_9007
+dev.off()   
+
+png(file.path(p.figures,paste0("abondance_9095.png")),
+    width = 600,
+    height = 400)
+plot_9095
+dev.off()   
+
+png(file.path(p.figures,paste0("abondance_9601.png")),
+    width = 600,
+    height = 400)
+plot_9601
+dev.off()  
+
+png(file.path(p.figures,paste0("abondance_0207.png")),
+    width = 600,
+    height = 400)
+plot_0207
+dev.off()   
+
 
 ## Représentation 2 : effort échantillonnage ----------------------------------- 
 ### Data --------------------------------------------------------------------- 
