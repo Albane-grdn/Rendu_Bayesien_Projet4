@@ -22,7 +22,7 @@ cat.plot <- ggplot(coeff, aes(x = mean, y = reorder(params, mean))) +
           title = as.character(env.cat$mod.names)
         )+
         # title(main = paste0("modP1", m_M, "modP2",m_SM))+
-        scale_x_continuous(breaks = seq(-1, 1.2, by = 0.2))+
+        # scale_x_continuous(breaks = seq(-1, 1.2, by = 0.2))+
         xlab(NULL)+
         theme_minimal()
 dev.off()
