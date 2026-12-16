@@ -421,7 +421,7 @@ dev.off()
 # ANALYSIS ---------------------------------------------------------------------
 set.seed(2026)
 n.obs <- nrow(tetras)
-
+tetras$NAOdjfm <- (as.numeric(tetras$NAOdjfm))
 ## Null ------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.null <- list(y = tetras$jeunes,
@@ -478,7 +478,15 @@ env.cat$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c
 env.cat$mod.names <- "chicks.null"
 
 source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    # width = 600,
+    # height = 600,
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
 rm(env.cat)
+
 ## Regions ---------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.region <- list(y = tetras$jeunes,
@@ -538,12 +546,17 @@ env.cat$IC95 <- apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs =
 env.cat$mod.names <- "chicks.region"
 
 source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
 rm(env.cat)
 ## NAO -------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.nao <- list(y = tetras$jeunes,
                     offset = tetras$poules,
-                    nao = as.factor(tetras$NAOdjfm),
+                    nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
                     n.obs = n.obs)
 
 ### Inits ----------------------------------------------------------------------
@@ -598,6 +611,11 @@ env.cat$IC95 <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(
 env.cat$mod.names <- "chicks.nao"
 
 source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
 rm(env.cat)
 
 ## Regions + NAO ----------------------------------------------------------------
@@ -605,7 +623,7 @@ rm(env.cat)
 data.region.nao <- list(y = tetras$jeunes,
                  offset = tetras$poules,
                  region = as.factor(tetras$region),
-                 nao = as.factor(tetras$NAOdjfm),
+                 nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
                  n.obs = n.obs)
 
 ### Inits ----------------------------------------------------------------------
@@ -651,7 +669,7 @@ apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauve
 apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
 
 ### DIC ------------------------------------------------------------------------
-DIC.chicks.region.nao <- data.frame(model = 'a + offset + nao', DIC = chicks.region.nao$BUGSoutput$DIC)
+DIC.chicks.region.nao <- data.frame(model = 'a + offset + region + nao', DIC = chicks.region.nao$BUGSoutput$DIC)
 
 ### Save for figures -----------------------------------------------------------
 env.cat <- new.env()
@@ -661,13 +679,18 @@ env.cat$IC95 <- apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, pro
 env.cat$mod.names <- "chicks.region.nao"
 
 source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
 rm(env.cat)
 
 ## NAO + NAO² ------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.nao2 <- list(y = tetras$jeunes,
                  offset = tetras$poules,
-                 nao = as.factor(tetras$NAOdjfm),
+                 nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
                  n.obs = n.obs)
 
 ### Inits ----------------------------------------------------------------------
@@ -713,7 +736,7 @@ apply(chicks.nao2$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardé
 apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
 
 ### DIC ------------------------------------------------------------------------
-DIC.chicks.nao2 <- data.frame(model = 'a + offset + nao', DIC = chicks.nao2$BUGSoutput$DIC)
+DIC.chicks.nao2 <- data.frame(model = 'a + offset + nao + nao²', DIC = chicks.nao2$BUGSoutput$DIC)
 
 ### Save for figures -----------------------------------------------------------
 env.cat <- new.env()
@@ -723,6 +746,11 @@ env.cat$IC95 <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c
 env.cat$mod.names <- "chicks.nao2"
 
 source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
 rm(env.cat)
 
 ## Region + NAO + NAO² ------------------------------------------------------------------
@@ -730,7 +758,7 @@ rm(env.cat)
 data.rgn.nao2 <- list(y = tetras$jeunes,
                   offset = tetras$poules,
                   region = as.factor(tetras$region),
-                  nao = as.factor(tetras$NAOdjfm),
+                  nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
                   n.obs = n.obs)
 
 ### Inits ----------------------------------------------------------------------
@@ -781,7 +809,7 @@ apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvega
 apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
 
 ### DIC ------------------------------------------------------------------------
-chicks.rgn.nao2 <- data.frame(model = 'a + offset + rgn + nao + nao²', DIC = chicks.rgn.nao2$BUGSoutput$DIC)
+DIC.chicks.rgn.nao2 <- data.frame(model = 'a + offset + rgn + nao + nao²', DIC = chicks.rgn.nao2$BUGSoutput$DIC)
 
 ### Save for figures -----------------------------------------------------------
 env.cat <- new.env()
@@ -791,16 +819,48 @@ env.cat$IC95 <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs
 env.cat$mod.names <- "chicks.rgn.nao2"
 
 source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
 rm(env.cat)
 
 
 
-
-
-
-
 # Bazar
-# ## Nb d'individus par région --------------------------------------------------- 
+## Model selection ------------------------------------------------------------- 
+
+DIC <- rbind(DIC.chicks.null,
+             DIC.chicks.region,
+             DIC.chicks.nao,
+             DIC.chicks.region.nao, 
+             DIC.chicks.nao2, 
+             DIC.chicks.rgn.nao2)
+DIC$DIC <- round(DIC$DIC, digits = 2)
+DIC <- DIC[order(DIC$DIC),]
+DIC$delta_DIC <- round(DIC$DIC- DIC[1,2], digits = 2)
+
+png(file.path(p.figures,paste0("DIC.png")),
+    width = 400,
+    height = 200)
+theme <- ttheme_default(padding = unit(c(12, 4), "mm"))  # horizontal, vertical
+grid.table(DIC, rows = NULL, theme = theme)
+dev.off()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # pl.regions <- tetras|>
 #   ggplot( aes(x=region, y=poules)) +
 #   # stat_bin(df$sites)+

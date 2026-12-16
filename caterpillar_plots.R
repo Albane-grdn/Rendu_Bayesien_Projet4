@@ -1,4 +1,3 @@
-
 coeff <- data.frame(
   params = env.cat$mod$parameters.to.save,
   mean = env.cat$mean,
@@ -8,26 +7,22 @@ coeff <- data.frame(
 )
 coeff <- coeff[-c(nrow(coeff)),]
 
-png(file.path(p.cater, paste0("caterpilar_",env.cat$mod.names,".png")),
-    # width = 600,
-    # height = 600,
-    res = 90,
-    units = "px")
-ggplot(coeff, aes(x = mean, y = reorder(params, mean))) +
-  geom_point(size = 2, position = position_dodge(width = 0.3)) +
-  geom_linerange(
-    aes(xmin = low_95, xmax = high_95
-    ),linewidth = 0.5, 
-    position = position_dodge(width = 0.3)
-  )+
-  geom_vline(xintercept = 0, linetype = "dashed", color = "#555F6A") +
-  labs(
-    x = "Distribution postérieur des paramètres (moyenne, IC95%)",
-    y = "Paramètres",
-    title = as.character(env.cat$mod.names)
-  )+
-  # title(main = paste0("modP1", m_M, "modP2",m_SM))+
-  scale_x_continuous(breaks = seq(-1, 1.2, by = 0.2))+
-  xlab(NULL)+
-  theme_minimal()
+
+cat.plot <- ggplot(coeff, aes(x = mean, y = reorder(params, mean))) +
+        geom_point(size = 2, position = position_dodge(width = 0.3)) +
+        geom_linerange(
+          aes(xmin = low_95, xmax = high_95
+          ),linewidth = 0.5, 
+          position = position_dodge(width = 0.3)
+        )+
+        geom_vline(xintercept = 0, linetype = "dashed", color = "#555F6A") +
+        labs(
+          x = "Distribution postérieur des paramètres (moyenne, IC95%)",
+          y = "Paramètres",
+          title = as.character(env.cat$mod.names)
+        )+
+        # title(main = paste0("modP1", m_M, "modP2",m_SM))+
+        scale_x_continuous(breaks = seq(-1, 1.2, by = 0.2))+
+        xlab(NULL)+
+        theme_minimal()
 dev.off()
