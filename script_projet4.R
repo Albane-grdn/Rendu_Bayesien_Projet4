@@ -434,7 +434,522 @@ ggplot(NAOw) +
 dev.off()
 
 
-# ANALYSIS ---------------------------------------------------------------------
+# ANALYSIS with RE -------------------------------------------------------------
+tetras <- read.csv2(file.path(p.raw.data, "tetras.csv"))
+n.obs <- nrow(tetras)
+regions <- c("alpes_nord", "alpes_sud", "alpes_int", "pre_alpes_occ")
+n.rgn <- length(unique(tetras$region))
+
+tetras$NAOdjfm <- (as.numeric(tetras$NAOdjfm))
+tetras$region <- match(tetras$region, regions) # renommée pour effet aléatoire niché
+
+## Null ------------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.null <- list(y = tetras$jeunes,
+                  offset = tetras$poules,
+                  region = tetras$region,
+                  n.obs = n.obs,
+                  n.rgn = n.rgn)
+### Inits ----------------------------------------------------------------------
+init1 <- list(a.mu = -0.5)
+init2 <- list(a.mu = 0.5)
+inits <- list(init1,init2)
+
+### Prameters to save ---------------------------------------------------------- 
+params <- c("a.mu")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.null <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a[region[i]]
+  }
+  for (r in 1:n.rgn) {
+    a[r] ~ dnorm(a.mu, tau.a)
+  }
+  # priors 
+  # effet aléatoire sur la pente
+  a.mu ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
+  sigma.a ~ dunif(0,100)
+}
+set.seed(2026) # beosin de le mettre à chaque fois parce quand rm(env.cat) réinitialise la graine
+chicks.null <- jags(data = data.null,
+                    inits = inits,
+                    parameters.to.save = params,
+                    model.file = chicks.mod.null,
+                    n.chains = 2,
+                    n.iter = 10000,
+                    n.burnin = 2500,
+                    n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.null, ask = FALSE, mfrow = c(1,2)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.null # Rhat/n.eff ok 
+
+head(chicks.null$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.null$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.null$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.null <- data.frame(model = 'a + offset', DIC = chicks.null$BUGSoutput$DIC)
+
+### Save for figures ----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.null
+env.cat$mean <- apply(chicks.null$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.null$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.null"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    # width = 600,
+    # height = 600,
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
+rm(env.cat)
+
+## Regions ---------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.region <- list(y = tetras$jeunes,
+                    offset = tetras$poules,
+                    region = as.factor(tetras$region),
+                    n.obs = n.obs, 
+                    n.rgn = n.rgn)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a.mu = -0.5, b = -0.5)
+init2 <- list(a.mu = 0.5, b = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------- 
+params <- c("a.mu", "b")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.region <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a[region[i]] + b * region[i]
+  }
+  for (r in 1:n.rgn) {
+    a[r] ~ dnorm(a.mu, tau.a)
+  }
+  # priors 
+  # effet aléatoire sur la pente
+  a.mu ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
+  sigma.a ~ dunif(0,100)  
+  b ~ dnorm(0,0.001)
+}
+
+set.seed(2026)
+chicks.region <- jags(data = data.region,
+                      inits = inits,
+                      parameters.to.save = params,
+                      model.file = chicks.mod.region,
+                      n.chains = 2,
+                      n.iter = 100000,
+                      n.burnin = 4000,
+                      n.thin = 1)
+
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.region, ask = FALSE, mfrow = c(1,3)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.region # Rhat/n.eff ok 
+
+head(chicks.region$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.region$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.region$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.region <- data.frame(model = 'a + offset + region', DIC = chicks.region$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.region
+env.cat$mean <- apply(chicks.region$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.region$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.region"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
+rm(env.cat)
+
+## NAO -------------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.nao <- list(y = tetras$jeunes,
+                 offset = tetras$poules,
+                 nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
+                 region = as.factor(tetras$region),
+                 n.obs = n.obs, 
+                 n.rgn = n.rgn 
+                 )
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a.mu = -0.5, c = -0.5)
+init2 <- list(a.mu = 0.5, c = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a.mu", "c")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.nao <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a[region[i]] + c * nao[i]
+  }
+  for (r in 1:n.rgn) {
+    a[r] ~ dnorm(a.mu, tau.a)
+  }
+  # priors 
+  # effet aléatoire sur la pente
+  a.mu ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) 
+  sigma.a ~ dunif(0,100)  
+  c ~ dnorm(0,0.001)
+}
+
+set.seed(2026)
+chicks.nao <- jags(data = data.nao,
+                   inits = inits,
+                   parameters.to.save = params,
+                   model.file = chicks.mod.nao,
+                   n.chains = 2,
+                   n.iter = 100000,
+                   n.burnin = 4000,
+                   n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.nao, ask = FALSE, mfrow = c(1,3)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.nao # Rhat/n.eff ok 
+
+head(chicks.nao$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.nao$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.nao$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.nao <- data.frame(model = 'a + offset + nao', DIC = chicks.nao$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.nao
+env.cat$mean <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.nao"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
+rm(env.cat)
+
+## Regions + NAO ----------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.region.nao <- list(y = tetras$jeunes,
+                        offset = tetras$poules,
+                        region = as.factor(tetras$region),
+                        nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
+                        n.obs = n.obs, 
+                        n.rgn = n.rgn)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a.mu = -0.5, b = -0.5, c = -0.5)
+init2 <- list(a.mu = 0.5, b = 0.5, c = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a.mu", "b", "c")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.region.nao <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) + a[region[i]] + b * region[i] + c * nao[i]
+    }
+  for (r in 1:n.rgn) {
+    a[r] ~ dnorm(a.mu, tau.a)
+  }
+  # priors 
+  # effet aléatoire sur la pente
+  a.mu ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
+  sigma.a ~ dunif(0,100)  
+  b ~ dnorm(0,0.001)
+  c ~ dnorm(0,0.001)
+}
+
+set.seed(2026)
+chicks.region.nao <- jags(data = data.region.nao,
+                          inits = inits,
+                          parameters.to.save = params,
+                          model.file = chicks.mod.region.nao,
+                          n.chains = 2,
+                          n.iter = 100000,
+                          n.burnin = 4000,
+                          n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.region.nao, ask = FALSE, mfrow = c(2,2)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.region.nao # Rhat/n.eff ok 
+
+head(chicks.region.nao$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.region.nao <- data.frame(model = 'a + offset + region + nao', DIC = chicks.region.nao$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.region.nao
+env.cat$mean <- apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.region.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.region.nao"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
+rm(env.cat)
+
+## NAO + NAO² ------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.nao2 <- list(y = tetras$jeunes,
+                  offset = tetras$poules,
+                  region = as.factor(tetras$region),
+                  nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
+                  n.obs = n.obs,
+                  n.rgn = n.rgn)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a.mu = -0.5, c = -0.5, c.quad = - 0.5)
+init2 <- list(a.mu = 0.5, c = 0.5, c.quad = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a.mu", "c", "c.quad", "tr.lambda")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.nao2 <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) +
+      a[region[i]] +
+      c * nao[i] +
+      c.quad * (nao[i])^2
+    
+    # tr.lambda[i] <- exp(lambda[i])
+    
+    }
+  for (r in 1:n.rgn) {
+    a[r] ~ dnorm(a.mu, tau.a)
+  }
+  # priors 
+  # effet aléatoire sur la pente
+  a.mu ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
+  sigma.a ~ dunif(0,100)  
+  c ~ dnorm(0,0.001)
+  c.quad ~ dnorm(0,0.001)
+}
+
+set.seed(2026)
+chicks.nao2 <- jags(data = data.nao2,
+                    inits = inits,
+                    parameters.to.save = params,
+                    model.file = chicks.mod.nao2,
+                    n.chains = 2,
+                    n.iter = 5000,
+                    n.burnin = 2500,
+                    n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.nao2, ask = FALSE, mfrow = c(2,2)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.nao2 # Rhat/n.eff ok 
+
+head(chicks.nao2$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.nao2$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.nao2$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.nao2 <- data.frame(model = 'a + offset + nao + nao²', DIC = chicks.nao2$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.nao2
+env.cat$mean <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.nao2"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
+rm(env.cat)
+
+
+## Region + NAO + NAO² ------------------------------------------------------------------
+### Data ----------------------------------------------------------------------- 
+data.rgn.nao2 <- list(y = tetras$jeunes,
+                      offset = tetras$poules,
+                      region = as.factor(tetras$region),
+                      nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
+                      n.obs = n.obs,
+                      n.rgn = n.rgn)
+
+### Inits ----------------------------------------------------------------------
+init1 <- list(a.mu = -0.5, b = -0.5, c = -0.5, c.quad = - 0.5)
+init2 <- list(a.mu = 0.5, b = 0.5, c = 0.5, c.quad = 0.5)
+inits <- list(init1,init2)
+
+### Parameters to save ---------------------------------------------------------
+params <- c("a.mu", "b", "c", "c.quad")
+
+### Model ---------------------------------------------------------------------- 
+chicks.mod.rgn.nao2 <- function(){
+  for (i in 1:n.obs) {
+    # vraissemblance 
+    y[i] ~ dpois(lambda[i])
+    # model
+    log(lambda[i]) <- log(offset[i]) +
+      a[region[i]] + 
+      b * region[i] +
+      c * nao[i] + 
+      c.quad * (nao[i])^2
+  }
+  for (r in 1:n.rgn) {
+    a[r] ~ dnorm(mu.a, tau.a)
+  }
+  # priors 
+  # effet aléatoire sur la pente
+  mu.a ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
+  sigma.a ~ dunif(0,100)  
+  b ~ dnorm(0,0.001) 
+  c ~ dnorm(0,0.001)
+  c.quad ~ dnorm(0,0.001)
+}
+
+set.seed(2026)
+chicks.rgn.nao2 <- jags(data = data.rgn.nao2,
+                        inits = inits,
+                        parameters.to.save = params,
+                        model.file = chicks.mod.rgn.nao2,
+                        n.chains = 2,
+                        n.iter = 7500,
+                        n.burnin = 2500,
+                        n.thin = 1)
+### Convergence ---------------------------------------------------------------- 
+# traceplots
+traceplot(chicks.rgn.nao2, ask = FALSE, mfrow = c(2,3)) # Mixing ok
+
+### Results -------------------------------------------------------------------- 
+chicks.rgn.nao2 # Rhat ok - n.eff bof à 5000 iter, okay à 7500 iter
+
+head(chicks.rgn.nao2$BUGSoutput$sims.matrix) # MCMC sims
+apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, mean)# moyenne des paramètres sauvegardés 
+apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, sd)# sd des paramètres sauvegardés 
+apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)# IC95
+
+### DIC ------------------------------------------------------------------------
+DIC.chicks.rgn.nao2 <- data.frame(model = 'a + offset + rgn + nao + nao²', DIC = chicks.rgn.nao2$BUGSoutput$DIC)
+
+### Save for figures -----------------------------------------------------------
+env.cat <- new.env()
+env.cat$mod <- chicks.rgn.nao2
+env.cat$mean <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, mean)
+env.cat$IC95 <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
+env.cat$mod.names <- "chicks.rgn.nao2"
+
+source(file = file.path(path,"caterpillar_plots.R"))
+png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
+    res = 90,
+    units = "px")
+cat.plot
+dev.off()
+rm(env.cat)
+
+
+
+## Model selection ------------------------------------------------------------- 
+DIC <- rbind(DIC.chicks.null,
+             DIC.chicks.region,
+             DIC.chicks.nao,
+             DIC.chicks.region.nao, 
+             DIC.chicks.nao2, 
+             DIC.chicks.rgn.nao2)
+DIC$DIC <- round(DIC$DIC, digits = 2)
+DIC <- DIC[order(DIC$DIC),]
+DIC$delta_DIC <- round(DIC$DIC- DIC[1,2], digits = 2)
+
+png(file.path(p.figures,paste0("DIC.png")),
+    width = 400,
+    height = 200)
+theme <- ttheme_default(padding = unit(c(12, 4), "mm"))  # horizontal, vertical
+grid.table(DIC, rows = NULL, theme = theme)
+dev.off()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ANALYSIS  without RE ---------------------------------------------------------
 set.seed(2026)
 n.obs <- nrow(tetras)
 tetras$NAOdjfm <- (as.numeric(tetras$NAOdjfm))
@@ -842,11 +1357,7 @@ cat.plot
 dev.off()
 rm(env.cat)
 
-
-
-# Bazar
 ## Model selection ------------------------------------------------------------- 
-
 DIC <- rbind(DIC.chicks.null,
              DIC.chicks.region,
              DIC.chicks.nao,
@@ -876,7 +1387,7 @@ dev.off()
 
 
 
-
+# BAZAR ------------------------------------------------------------------------
 # pl.regions <- tetras|>
 #   ggplot( aes(x=region, y=poules)) +
 #   # stat_bin(df$sites)+
@@ -891,7 +1402,7 @@ dev.off()
 #   theme_light()  
 # ck.regions
 # 
-# ## Nb d'individus par année ----------------------------------------------------
+### Nb d'individus par année ----------------------------------------------------
 # pl.annees <- tetras|>
 #   ggplot( aes(x=annee, y=poules)) +
 #   # stat_bin(df$sites)+
@@ -906,8 +1417,8 @@ dev.off()
 #   theme_light()  
 # ck.annees
 # 
-# ## Variable à expliquer -------------------------------------------------------- 
-# ### Proportion de reproductrices -----------------------------------------------
+### Variable à expliquer -------------------------------------------------------- 
+### Proportion de reproductrices -----------------------------------------------
 # # -> prendre les N reproductices par sites de la région et diviser par le nb de 
 # # poules totale au site 
 # 
