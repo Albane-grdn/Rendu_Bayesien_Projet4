@@ -433,7 +433,7 @@ init2 <- list(a = 0.5)
 inits <- list(init1,init2)
 
 ### Prameters to save ---------------------------------------------------------- 
-params <- c("a", "y")
+params <- c("a")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.null <- function(){
