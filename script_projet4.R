@@ -16,7 +16,7 @@ path <- getwd()
 p.raw.data <- file.path(path, "/data/raw")
 # p.figures <- dir.create(file.path(path, "/figures"), recursive = TRUE)
 p.figures <- file.path(path, "/figures")
-dir.create(file.path(p.figures, "/caterpillar"), recursive = T)
+# dir.create(file.path(p.figures, "/caterpillar"), recursive = T)
 p.cater <- file.path(p.figures, "/caterpillar")
 
 tetras <- read.csv2(file.path(p.raw.data, "tetras.csv"))
@@ -314,7 +314,19 @@ plot_02 <- ggplot(tetras_longer_02,
   theme_light()  +
   theme(axis.text.x = element_text(angle = 45, hjust = 0.9)) 
 
-
+#### Nombre de sites par périodes
+sites <- tetras_longer %>% 
+  mutate(
+    periode = case_when(
+      between(annee, 1990, 1995) ~ "1990-1995",
+      between(annee, 1996, 2001) ~ "1996-2001",
+      between(annee, 2002, 2007) ~ "2002-2007"
+    )
+  ) %>% 
+  group_by(periode, region) %>% 
+  summarise(
+    nb_sites = n_distinct(site),
+    .groups = "drop")
 
 ### Enregistrer ----------------------------------------------------------------
 
@@ -362,6 +374,10 @@ png(file.path(p.figures,paste0("abondance_sites_02.png")),
     width = 600,
     height = 400)
 plot_02
+dev.off()  
+
+png(file.path(p.figures,paste0("tab.sites.regions.png")))
+grid.table(sites, rows = NULL)
 dev.off()  
 
 ## Représentation 4 : Données climatiques  ------------------------------------- 
