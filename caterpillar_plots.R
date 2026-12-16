@@ -25,4 +25,3 @@ cat.plot <- ggplot(coeff, aes(x = mean, y = reorder(params, mean))) +
         # scale_x_continuous(breaks = seq(-1, 1.2, by = 0.2))+
         xlab(NULL)+
         theme_minimal()
-dev.off()
