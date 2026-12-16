@@ -745,6 +745,7 @@ rm(env.cat)
 
 ## NAO + NAO² ------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
+
 data.nao2 <- list(y = tetras$jeunes,
                   offset = tetras$poules,
                   region = as.factor(tetras$region),
@@ -758,8 +759,8 @@ init2 <- list(a.mu = 0.5, c = 0.5, c.quad = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("a.mu", "c", "c.quad", "tr.lambda")
-
+params <- c("a.mu", "c", "c.quad"
+            )
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.nao2 <- function(){
   for (i in 1:n.obs) {
@@ -770,9 +771,7 @@ chicks.mod.nao2 <- function(){
       a[region[i]] +
       c * nao[i] +
       c.quad * (nao[i])^2
-    
-    # tr.lambda[i] <- exp(lambda[i])
-    
+
     }
   for (r in 1:n.rgn) {
     a[r] ~ dnorm(a.mu, tau.a)
@@ -797,7 +796,7 @@ chicks.nao2 <- jags(data = data.nao2,
                     n.thin = 1)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
-traceplot(chicks.nao2, ask = FALSE, mfrow = c(2,2)) # Mixing ok
+traceplot(chicks.nao2, ask = FALSE, mfrow = c(2,3)) # Mixing ok
 
 ### Results -------------------------------------------------------------------- 
 chicks.nao2 # Rhat/n.eff ok 
@@ -1230,7 +1229,7 @@ init2 <- list(a = 0.5, c = 0.5, c.quad = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("a", "c", "c.quad")
+params <- c("a", "c", "c.quad", "lambda")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.nao2 <- function(){
