@@ -1,10 +1,4 @@
-# à inclure au début pour les paths 
 
-# à inclure à la fin de chaque modèle 
-### saved for figures ----------------------------------------------------------
-
-source(file = file.path(path,"caterpillar_plots.R"))
-# 
 coeff <- data.frame(
   params = env.cat$mod$parameters.to.save,
   mean = env.cat$mean,
