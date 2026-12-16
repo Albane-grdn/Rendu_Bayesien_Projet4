@@ -417,62 +417,6 @@ ggplot(NAOw) +
           axis.title.x = element_text(size = 14))
 dev.off()
 
-## Nb d'individus par région --------------------------------------------------- 
-pl.regions <- tetras|>
-  ggplot( aes(x=region, y=poules)) +
-  # stat_bin(df$sites)+
-  geom_col() + 
-  theme_light()  
-pl.regions
-
-ck.regions <- tetras|>
-  ggplot( aes(x=region, y=jeunes)) +
-  # stat_bin(df$sites)+
-  geom_col() + 
-  theme_light()  
-ck.regions
-
-## Nb d'individus par année ----------------------------------------------------
-pl.annees <- tetras|>
-  ggplot( aes(x=annee, y=poules)) +
-  # stat_bin(df$sites)+
-  geom_col()+ 
-  theme_light()  
-pl.annees
-
-ck.annees <- tetras|>
-  ggplot( aes(x=annee, y=jeunes)) +
-  # stat_bin(df$sites)+
-  geom_col() + 
-  theme_light()  
-ck.annees
-
-## Variable à expliquer -------------------------------------------------------- 
-### Proportion de reproductrices -----------------------------------------------
-# -> prendre les N reproductices par sites de la région et diviser par le nb de 
-# poules totale au site 
-
-tetras_prop <- tetras |> 
-  summarise(N_tot_poules = sum(poules, na.rm = TRUE), .by = c(region, annee))
-
-tetras_prop_repro <- tetras |> 
-  filter(jeunes == 0)|>
-  summarise(N_tot_poules = sum(poules, na.rm = TRUE), .by = c(region, annee))
-
-joit <- left_join(tetras_prop_repro,tetras_prop,
-          by = c(tetras_prop_repro$region, tetras_prop_repro$annee
-                 ))
-
-tetras_prop <- tetras |> 
-  group_by(region & annee) |>
-  summarise(N_tot_poules = sum(poules, na.rm = TRUE))
-
-tetras_prop$N_repro <- tetras |> 
-  filter(jeunes == 0)|>
-  group_by(region & annee) |>
-  summarise(N_tot_poules = sum(poules, na.rm = TRUE))
-
-
 
 # ANALYSIS ---------------------------------------------------------------------
 set.seed(2026)
@@ -848,3 +792,72 @@ env.cat$mod.names <- "chicks.rgn.nao2"
 
 source(file = file.path(path,"caterpillar_plots.R"))
 rm(env.cat)
+
+
+
+
+
+
+
+# Bazar
+# ## Nb d'individus par région --------------------------------------------------- 
+# pl.regions <- tetras|>
+#   ggplot( aes(x=region, y=poules)) +
+#   # stat_bin(df$sites)+
+#   geom_col() + 
+#   theme_light()  
+# pl.regions
+# 
+# ck.regions <- tetras|>
+#   ggplot( aes(x=region, y=jeunes)) +
+#   # stat_bin(df$sites)+
+#   geom_col() + 
+#   theme_light()  
+# ck.regions
+# 
+# ## Nb d'individus par année ----------------------------------------------------
+# pl.annees <- tetras|>
+#   ggplot( aes(x=annee, y=poules)) +
+#   # stat_bin(df$sites)+
+#   geom_col()+ 
+#   theme_light()  
+# pl.annees
+# 
+# ck.annees <- tetras|>
+#   ggplot( aes(x=annee, y=jeunes)) +
+#   # stat_bin(df$sites)+
+#   geom_col() + 
+#   theme_light()  
+# ck.annees
+# 
+# ## Variable à expliquer -------------------------------------------------------- 
+# ### Proportion de reproductrices -----------------------------------------------
+# # -> prendre les N reproductices par sites de la région et diviser par le nb de 
+# # poules totale au site 
+# 
+# tetras_prop <- tetras |> 
+#   summarise(N_tot_poules = sum(poules, na.rm = TRUE), .by = c(region, annee))
+# 
+# tetras_prop_repro <- tetras |> 
+#   filter(jeunes == 0)|>
+#   summarise(N_tot_poules = sum(poules, na.rm = TRUE), .by = c(region, annee))
+# 
+# joit <- left_join(tetras_prop_repro,tetras_prop,
+#           by = c(tetras_prop_repro$region, tetras_prop_repro$annee
+#                  ))
+# 
+# tetras_prop <- tetras |> 
+#   group_by(region & annee) |>
+#   summarise(N_tot_poules = sum(poules, na.rm = TRUE))
+# 
+# tetras_prop$N_repro <- tetras |> 
+#   filter(jeunes == 0)|>
+#   group_by(region & annee) |>
+#   summarise(N_tot_poules = sum(poules, na.rm = TRUE))
+# 
+
+
+
+
+
+
