@@ -761,7 +761,7 @@ init2 <- list(a.mu = 0.5, c = 0.5, c.quad = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("a.mu", "c", "c.quad"
+params <- c("a", "c", "c.quad"
             )
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.nao2 <- function(){
