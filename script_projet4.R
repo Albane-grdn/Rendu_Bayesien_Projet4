@@ -444,7 +444,7 @@ tetras$NAOdjfm <- (as.numeric(tetras$NAOdjfm))
 tetras$region <- match(tetras$region, regions) # renommée pour effet aléatoire niché
 
 # On ordonne par site pour le predict 
-tetras <- tetras[order((tetras$site)),]
+tetras <- tetras[order((tetras$region)),]
 
 ## Null ------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
@@ -936,7 +936,7 @@ for (i in 1:n.iter){ # pour chaque iteration
   for (j in 1:n.obs){ # pour chaque annee
     log.lambda[i,j] <- intercept[i] + 
       # rgn[i] * data.rgn.nao2$region[j]+
-      rgn[i, as.integer(data.rgn.nao2$region)]+
+      rgn[i] * +
       nao[i] * data.rgn.nao2$nao[j] +
       nao2[i] * (data.rgn.nao2$nao[j])^2
   }
