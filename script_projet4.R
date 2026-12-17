@@ -443,6 +443,9 @@ n.rgn <- length(unique(tetras$region))
 tetras$NAOdjfm <- (as.numeric(tetras$NAOdjfm))
 tetras$region <- match(tetras$region, regions) # renommée pour effet aléatoire niché
 
+# On ordonne par site pour le predict 
+tetras <- tetras[order((tetras$site)),]
+
 ## Null ------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.null <- list(y = tetras$jeunes,
@@ -745,7 +748,6 @@ rm(env.cat)
 
 ## NAO + NAO² ------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
-
 data.nao2 <- list(y = tetras$jeunes,
                   offset = tetras$poules,
                   region = as.factor(tetras$region),
@@ -824,6 +826,22 @@ cat.plot
 dev.off()
 rm(env.cat)
 
+# Save for predict -------------------------------------------------------------
+intercept <- chicks.nao2$BUGSoutput$sims.matrix[,"a.mu"]
+nao <- chicks.nao2$BUGSoutput$sims.matrix[,"c"]
+nao2 <- chicks.nao2$BUGSoutput$sims.matrix[,"c.quad"]
+
+n.iter <- length(intercept)
+log.lambda <- matrix(NA, nrow = n.iter, ncol = n.obs)
+for (i in 1:n.iter){ # pour chaque iteration
+  for (j in 1:n.obs){ # pour chaque annee
+    log.lambda[i,j] <- intercept[i] + 
+      nao[i] * data.nao2$nao[j] +
+      nao2[i] * (data.nao2$nao[j])^2
+  }
+}
+lambda.mcmc <- exp(log.lambda) # dim(log.lambda) est n.iter x n.year, on backtrans
+# rpois(10, mean(lambda.mcmc[,1])) # voir si les valeurs sont coéhrentes 
 
 ## Region + NAO + NAO² ------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
@@ -855,11 +873,11 @@ chicks.mod.rgn.nao2 <- function(){
       c.quad * (nao[i])^2
   }
   for (r in 1:n.rgn) {
-    a[r] ~ dnorm(mu.a, tau.a)
+    a[r] ~ dnorm(a.mu, tau.a)
   }
   # priors 
   # effet aléatoire sur la pente
-  mu.a ~ dnorm(0,0.001)
+  a.mu ~ dnorm(0,0.001)
   tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
   sigma.a ~ dunif(0,100)  
   b ~ dnorm(0,0.001) 
@@ -906,7 +924,25 @@ cat.plot
 dev.off()
 rm(env.cat)
 
+# Save for predict -------------------------------------------------------------
+intercept <- chicks.rgn.nao2$BUGSoutput$sims.matrix[,"a.mu"]
+rgn <- chicks.rgn.nao2$BUGSoutput$sims.matrix[,"b"]
+nao <- chicks.rgn.nao2$BUGSoutput$sims.matrix[,"c"]
+nao2 <- chicks.rgn.nao2$BUGSoutput$sims.matrix[,"c.quad"]
 
+n.iter <- length(intercept)
+log.lambda <- matrix(NA, nrow = n.iter, ncol = n.obs)
+for (i in 1:n.iter){ # pour chaque iteration
+  for (j in 1:n.obs){ # pour chaque annee
+    log.lambda[i,j] <- intercept[i] + 
+      # rgn[i] * data.rgn.nao2$region[j]+
+      rgn[i, as.integer(data.rgn.nao2$region)]+
+      nao[i] * data.rgn.nao2$nao[j] +
+      nao2[i] * (data.rgn.nao2$nao[j])^2
+  }
+}
+lambda.mcmc. <- exp(log.lambda) # dim(log.lambda) est n.iter x n.year, on backtrans
+rpois(10, mean(lambda.mcmc[,1])) # voir si les valeurs sont coéhrentes
 
 ## Model selection ------------------------------------------------------------- 
 DIC <- rbind(DIC.chicks.null,
