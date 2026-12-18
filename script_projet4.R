@@ -444,22 +444,22 @@ tetras$NAOdjfm <- (as.numeric(tetras$NAOdjfm))
 tetras$region <- match(tetras$region, regions) # renommée pour effet aléatoire niché
 
 # On ordonne par site pour le predict 
-tetras <- tetras[order((tetras$region)),]
+# tetras <- tetras[order((tetras$region)),]
 
 ## Null ------------------------------------------------------------------------
 ### Data ----------------------------------------------------------------------- 
 data.null <- list(y = tetras$jeunes,
                   offset = tetras$poules,
-                  region = tetras$region,
+                  # region = tetras$region,
                   n.obs = n.obs,
-                  n.rgn = n.rgn)
+                  n.rgn = n.rgn) #unused
 ### Inits ----------------------------------------------------------------------
-init1 <- list(a.mu = -0.5)
-init2 <- list(a.mu = 0.5)
+init1 <- list(a = -0.5)
+init2 <- list(a = 0.5)
 inits <- list(init1,init2)
 
 ### Prameters to save ---------------------------------------------------------- 
-params <- c("a.mu")
+params <- c("a")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.null <- function(){
@@ -467,26 +467,23 @@ chicks.mod.null <- function(){
     # vraissemblance 
     y[i] ~ dpois(lambda[i])
     # model
-    log(lambda[i]) <- log(offset[i]) + a[region[i]]
+    log(lambda[i]) <- log(offset[i]) + a
   }
-  for (r in 1:n.rgn) {
-    a[r] ~ dnorm(a.mu, tau.a)
-  }
-  # priors 
-  # effet aléatoire sur la pente
-  a.mu ~ dnorm(0,0.001)
-  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
-  sigma.a ~ dunif(0,100)
+  # priors
+  a ~ dnorm(0,0.001)
 }
-set.seed(2026) # beosin de le mettre à chaque fois parce quand rm(env.cat) réinitialise la graine
+
+set.seed(2026) # besoin de le mettre à chaque fois parce quand rm(env.cat) réinitialise la graine
+
 chicks.null <- jags(data = data.null,
                     inits = inits,
                     parameters.to.save = params,
                     model.file = chicks.mod.null,
                     n.chains = 2,
-                    n.iter = 10000,
+                    n.iter = 7500,
                     n.burnin = 2500,
                     n.thin = 1)
+
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.null, ask = FALSE, mfrow = c(1,2)) # Mixing ok
@@ -528,12 +525,12 @@ data.region <- list(y = tetras$jeunes,
                     n.rgn = n.rgn)
 
 ### Inits ----------------------------------------------------------------------
-init1 <- list(a.mu = -0.5, b = -0.5)
-init2 <- list(a.mu = 0.5, b = 0.5)
+init1 <- list(a.mu = -0.5)
+init2 <- list(a.mu = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------- 
-params <- c("a.mu", "b")
+params <- c("a.mu")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.region <- function(){
@@ -541,7 +538,7 @@ chicks.mod.region <- function(){
     # vraissemblance 
     y[i] ~ dpois(lambda[i])
     # model
-    log(lambda[i]) <- log(offset[i]) + a[region[i]] + b * region[i]
+    log(lambda[i]) <- log(offset[i]) + a[region[i]]
   }
   for (r in 1:n.rgn) {
     a[r] ~ dnorm(a.mu, tau.a)
@@ -550,8 +547,7 @@ chicks.mod.region <- function(){
   # effet aléatoire sur la pente
   a.mu ~ dnorm(0,0.001)
   tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
-  sigma.a ~ dunif(0,100)  
-  b ~ dnorm(0,0.001)
+  sigma.a ~ dunif(0,100)
 }
 
 set.seed(2026)
@@ -560,13 +556,13 @@ chicks.region <- jags(data = data.region,
                       parameters.to.save = params,
                       model.file = chicks.mod.region,
                       n.chains = 2,
-                      n.iter = 100000,
-                      n.burnin = 4000,
+                      n.iter = 7500,
+                      n.burnin = 2500,
                       n.thin = 1)
 
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
-traceplot(chicks.region, ask = FALSE, mfrow = c(1,3)) # Mixing ok
+traceplot(chicks.region, ask = FALSE, mfrow = c(1,2)) # Mixing ok
 
 ### Results -------------------------------------------------------------------- 
 chicks.region # Rhat/n.eff ok 
@@ -598,19 +594,22 @@ rm(env.cat)
 ### Data ----------------------------------------------------------------------- 
 data.nao <- list(y = tetras$jeunes,
                  offset = tetras$poules,
-                 nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
                  region = as.factor(tetras$region),
+                 nao = tetras$NAOdjfm,
+                 cr.nao = (tetras$NAOdjfm - mean(tetras$NAOdjfm))/sd(tetras$NAOdjfm),
                  n.obs = n.obs, 
                  n.rgn = n.rgn 
                  )
 
 ### Inits ----------------------------------------------------------------------
-init1 <- list(a.mu = -0.5, c = -0.5)
-init2 <- list(a.mu = 0.5, c = 0.5)
+init1 <- list(a = c(NA, rep(-0.5,3)),
+              c = -0.5)
+init2 <- list(a = c(NA, rep(0.5,3)),
+              c = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("a.mu", "c")
+params <- c("a", "c")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.nao <- function(){
@@ -626,8 +625,8 @@ chicks.mod.nao <- function(){
   # priors 
   # effet aléatoire sur la pente
   a.mu ~ dnorm(0,0.001)
-  tau.a <- 1 / (sigma.a * sigma.a) 
-  sigma.a ~ dunif(0,100)  
+  tau.a <- 1 / (sigma.a * sigma.a)
+  sigma.a ~ dunif(0,100)
   c ~ dnorm(0,0.001)
 }
 
@@ -637,12 +636,12 @@ chicks.nao <- jags(data = data.nao,
                    parameters.to.save = params,
                    model.file = chicks.mod.nao,
                    n.chains = 2,
-                   n.iter = 100000,
-                   n.burnin = 4000,
+                   n.iter = 7500,
+                   n.burnin = 2500,
                    n.thin = 1)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
-traceplot(chicks.nao, ask = FALSE, mfrow = c(1,3)) # Mixing ok
+traceplot(chicks.nao, ask = FALSE, mfrow = c(2,3)) # Mixing ok
 
 ### Results -------------------------------------------------------------------- 
 chicks.nao # Rhat/n.eff ok 
