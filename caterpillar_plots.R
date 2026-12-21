@@ -1,12 +1,12 @@
 coeff <- data.frame(
-  params = env.cat$mod$parameters.to.save,
+  # params = env.cat$mod$parameters.to.save,
   mean = env.cat$mean,
   
   low_95 = env.cat$IC95["2.5%",],
   high_95 = env.cat$IC95["97.5%",]
 )
+coeff$params <- rownames(coeff)
 coeff <- coeff[-c(nrow(coeff)),]
-
 
 cat.plot <- ggplot(coeff, aes(x = mean, y = reorder(params, mean))) +
         geom_point(size = 2, position = position_dodge(width = 0.3)) +
