@@ -10,10 +10,12 @@ count <- tetras %>%
   group_by(region, annee) %>%
   summarise(nb_sites = n_distinct(site), .groups = "drop")
 
-data.rgn <- list(y = tetras$jeunes,
+## Null -------------------------------------------------------------------------
+data.null <- list(y = tetras$jeunes,
                  offset = tetras$poules,
                  region = as.factor(tetras$region),
-                 n.obs = n.obs)
+                 n.obs = n.obs,
+                 n.rgn = 4)
 
 ### Inits ----------------------------------------------------------------------
 init1 <- list(b = c(NA, rep(-0.5,3)))
@@ -21,31 +23,33 @@ init2 <- list(b = c(NA, rep(0.5,3)))
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("b")
+params <- c("a")
 
 ### Model ---------------------------------------------------------------------- 
-chicks.mod.rgn <- function(){
+chicks.mod.null <- function(){
   for (i in 1:n.obs) {
     # vraissemblance 
     y[i] ~ dpois(lambda[i])
     # model
     log(lambda[i]) <- log(offset[i]) +
-      b[region[i]]
+      a[region[i]]
   }
   
-  # Priors
-  # # Régions
-  b[1] ~ dnorm(0,0.001) # catégorie de référence # Région 1 =
-  b[2] ~ dnorm(0,0.001) # Région 2 =
-  b[3] ~ dnorm(0,0.001) # Région 3 =
-  b[4] ~ dnorm(0,0.001) # Région 4 =
+  for (s in 1:n.rgn) {
+    a[s] ~ dnorm(a.mu, tau.a)
+  }
+  # priors
+  # effet aléatoire sur la pente
+  a.mu ~ dnorm(0,0.001)
+  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire
+  sigma.a ~ dunif(0,100)
 }
 
 set.seed(2026)
-chicks.null <- jags(data = data.rgn,
+chicks.null <- jags(data = data.null,
                    inits = inits,
                    parameters.to.save = params,
-                   model.file = chicks.mod.rgn,
+                   model.file = chicks.mod.null,
                    n.chains = 2,
                    n.iter = 7500,
                    n.burnin = 2500,
@@ -333,3 +337,5 @@ traceplot(chicks.rgn.nao2, ask = FALSE, mfrow = c(2,3))
 
 ### Results -------------------------------------------------------------------- 
 chicks.rgn.nao2
+
+
