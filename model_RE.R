@@ -1,4 +1,4 @@
-tetras <- read.csv2(file.path(p.raw.data, "tetras.csv"))
+# tetras <- read.csv2(file.path(p.raw.data, "tetras.csv"))
 n.obs <- nrow(tetras)
 regions <- c("alpes_nord", "alpes_sud", "alpes_int", "pre_alpes_occ")
 n.rgn <- length(unique(tetras$region))
