@@ -1,8 +1,8 @@
 # Calcule du lambda par sites 
 n.obs <- length(data.rgn.nao2$region)
-log.lambda <- matrix(NA, nrow = n.iter, ncol = n.obs)
 df.nao <- matrix(NA, nrow = n.obs)
 n.iter <- chicks.rgn.nao2$n.iter
+log.lambda <- matrix(NA, nrow = n.iter, ncol = n.obs)
 
 for (i in 1:n.iter){
   for (j in 1:n.obs){
@@ -57,4 +57,9 @@ fig_hens_poules <- ggplot() +
                                            by = 0.5)
                             )
 
-
+### Enregistrer
+png(file.path(p.figures,paste0("chick.hens.curves.rgn.NAO.NAO2.png")),
+    width = 600,
+    height = 400)
+fig_hens_poules
+dev.off()   
