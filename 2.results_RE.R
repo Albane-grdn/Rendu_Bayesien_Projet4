@@ -17,7 +17,7 @@ env.cat$mean <- apply(chicks.rgn$BUGSoutput$sims.matrix, 2, mean)
 env.cat$IC95 <- apply(chicks.rgn$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 env.cat$mod.names <- "chicks.rgn"
 
-source(file = file.path(path,"caterpillar_plots.R"))
+source(file = file.path(path,"4.caterpillar_plots.R"))
 png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
     res = 90,
     units = "px")
@@ -41,7 +41,7 @@ env.cat$mean <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, mean)
 env.cat$IC95 <- apply(chicks.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 env.cat$mod.names <- "chicks.nao"
 
-source(file = file.path(path,"caterpillar_plots.R"))
+source(file = file.path(path,"4.caterpillar_plots.R"))
 png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
     res = 90,
     units = "px")
@@ -65,7 +65,7 @@ env.cat$mean <- apply(chicks.rgn.nao$BUGSoutput$sims.matrix, 2, mean)
 env.cat$IC95 <- apply(chicks.rgn.nao$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 env.cat$mod.names <- "chicks.rgn.nao"
 
-source(file = file.path(path,"caterpillar_plots.R"))
+source(file = file.path(path,"4.caterpillar_plots.R"))
 png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
     res = 90,
     units = "px")
@@ -90,7 +90,7 @@ env.cat$mean <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, mean)
 env.cat$IC95 <- apply(chicks.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 env.cat$mod.names <- "chicks.nao2"
 
-source(file = file.path(path,"caterpillar_plots.R"))
+source(file = file.path(path,"4.caterpillar_plots.R"))
 png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
     res = 90,
     units = "px")
@@ -114,7 +114,7 @@ env.cat$mean <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, mean)
 env.cat$IC95 <- apply(chicks.rgn.nao2$BUGSoutput$sims.matrix, 2, quantile, probs = c(2.5, 97.5)/100)
 env.cat$mod.names <- "chicks.rgn.nao2"
 
-source(file = file.path(path,"caterpillar_plots.R"))
+source(file = file.path(path,"4.caterpillar_plots.R"))
 png(file.path(p.cater, paste0("caterpillar_",env.cat$mod.names,".png")),
     res = 90,
     units = "px")

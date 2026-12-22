@@ -20,7 +20,7 @@ sims <- chicks.rgn.nao2$BUGSoutput$sims.list
 nao.seq <- seq(min(tetras$NAOdjfm), max(tetras$NAOdjfm), length.out = 100)
 pred <- matrix(NA, 100, 4)
 
-for (r in 1:4){ # 
+for (r in 1:4){
   for (i in 1:length(nao.seq)){
     pred[i,r] <- median(exp(sims$b[,r] + sims$c * nao.seq[i] + sims$c.quad * nao.seq[i]^2))
      }

@@ -18,8 +18,8 @@ data.null <- list(y = tetras$jeunes,
                  n.rgn = 4)
 
 ### Inits ----------------------------------------------------------------------
-init1 <- list(b = c(NA, rep(-0.5,3)))
-init2 <- list(b = c(NA, rep(0.5,3)))
+init1 <- list(a = -0.5)
+init2 <- list(a = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
@@ -32,20 +32,22 @@ chicks.mod.null <- function(){
     y[i] ~ dpois(lambda[i])
     # model
     log(lambda[i]) <- log(offset[i]) +
-      a[region[i]]
+      a
+      # a[region[i]]
   }
   
-  for (s in 1:n.rgn) {
-    a[s] ~ dnorm(a.mu, tau.a)
-  }
+  # for (s in 1:n.rgn) {
+  #   a[s] ~ dnorm(a.mu, tau.a)
+  # }
+  
   # priors
-  # effet aléatoire sur la pente
-  a.mu ~ dnorm(0,0.001)
-  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire
-  sigma.a ~ dunif(0,100)
+  # effet aléatoire sur l'intercept
+  # a.mu ~ dnorm(0,0.001)
+  # tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire
+  # sigma.a ~ dunif(0,100)
+  a ~ dnorm(0,0.001)
 }
 
-set.seed(2026)
 chicks.null <- jags(data = data.null,
                    inits = inits,
                    parameters.to.save = params,
@@ -53,7 +55,8 @@ chicks.null <- jags(data = data.null,
                    n.chains = 2,
                    n.iter = 7500,
                    n.burnin = 2500,
-                   n.thin = 1)
+                   n.thin = 1,
+                   jags.seed = 2026)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.null, ask = FALSE, mfrow = c(2,3))
@@ -96,7 +99,6 @@ chicks.mod.rgn <- function(){
   b[4] ~ dnorm(0,0.001) # Région 4 =
   }
 
-set.seed(2026)
 chicks.rgn <- jags(data = data.rgn,
                        inits = inits,
                        parameters.to.save = params,
@@ -104,7 +106,8 @@ chicks.rgn <- jags(data = data.rgn,
                        n.chains = 2,
                        n.iter = 7500,
                        n.burnin = 2500,
-                       n.thin = 1)
+                       n.thin = 1,
+                   jags.seed = 2026)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.rgn, ask = FALSE, mfrow = c(2,3))
@@ -121,12 +124,12 @@ data.nao <- list(y = tetras$jeunes,
                      n.obs = n.obs)
 
 ### Inits ----------------------------------------------------------------------
-init1 <- list(c = -0.5)
-init2 <- list(c = 0.5)
+init1 <- list(a = -0.5, c = -0.5)
+init2 <- list(a = 0.5, c = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("c")
+params <- c("a", "c")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.nao <- function(){
@@ -135,14 +138,15 @@ chicks.mod.nao <- function(){
     y[i] ~ dpois(lambda[i])
     # model
     log(lambda[i]) <- log(offset[i]) +
+      a +
       c * nao[i]
   }
   
   # Priors
+  a ~ dnorm(0,0.001)
   c ~ dnorm(0,0.001)
 }
 
-set.seed(2026)
 chicks.nao <- jags(data = data.nao,
                        inits = inits,
                        parameters.to.save = params,
@@ -150,7 +154,8 @@ chicks.nao <- jags(data = data.nao,
                        n.chains = 2,
                        n.iter = 7500,
                        n.burnin = 2500,
-                       n.thin = 1)
+                       n.thin = 1,
+                       jags.seed = 2026)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.nao, ask = FALSE, mfrow = c(2,3))
@@ -199,7 +204,6 @@ chicks.mod.rgn.nao <- function(){
   c ~ dnorm(0,0.001)
 }
 
-set.seed(2026)
 chicks.rgn.nao <- jags(data = data.rgn.nao,
                         inits = inits,
                         parameters.to.save = params,
@@ -207,7 +211,8 @@ chicks.rgn.nao <- jags(data = data.rgn.nao,
                         n.chains = 2,
                         n.iter = 7500,
                         n.burnin = 2500,
-                        n.thin = 1)
+                        n.thin = 1,
+                        jags.seed = 2026)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.rgn.nao, ask = FALSE, mfrow = c(2,3))
@@ -225,12 +230,12 @@ data.nao2 <- list(y = tetras$jeunes,
                       n.rgn = n.rgn)
 
 ### Inits ----------------------------------------------------------------------
-init1 <- list(c = -0.5, c.quad = - 0.5)
-init2 <- list(c = 0.5, c.quad = 0.5)
+init1 <- list(a = -0.5, c = -0.5, c.quad = - 0.5)
+init2 <- list(a = 0.5, c = 0.5, c.quad = 0.5)
 inits <- list(init1,init2)
 
 ### Parameters to save ---------------------------------------------------------
-params <- c("c", "c.quad")
+params <- c("a", "c", "c.quad")
 
 ### Model ---------------------------------------------------------------------- 
 chicks.mod.nao2 <- function(){
@@ -239,15 +244,16 @@ chicks.mod.nao2 <- function(){
     y[i] ~ dpois(lambda[i])
     # model
     log(lambda[i]) <- log(offset[i])+
+      a +
       c * nao[i] + 
       c.quad * (nao[i])*(nao[i])
   }
   # Priors 
+  a ~ dnorm(0,0.001)
   c ~ dnorm(0,0.001)
   c.quad ~ dnorm(0,0.001)
 }
 
-set.seed(2026)
 chicks.nao2 <- jags(data = data.nao2,
                         inits = inits,
                         parameters.to.save = params,
@@ -255,7 +261,8 @@ chicks.nao2 <- jags(data = data.nao2,
                         n.chains = 2,
                         n.iter = 7500,
                         n.burnin = 2500,
-                        n.thin = 1)
+                        n.thin = 1,
+                        jags.seed = 2026)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.nao2, ask = FALSE, mfrow = c(2,3))
@@ -304,11 +311,13 @@ chicks.mod.rgn.nao2 <- function(){
   # for (r in 1:n.rgn) {
   #   a[r] ~ dnorm(a.mu, tau.a)
   # }
+  
   # priors 
-  # effet aléatoire sur la pente
-  a.mu ~ dnorm(0,0.001)
-  tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
-  sigma.a ~ dunif(0,100)  
+  
+  # effet aléatoire sur l'intercept
+  # a.mu ~ dnorm(0,0.001)
+  # tau.a <- 1 / (sigma.a * sigma.a) # prior de la précision de la distribution de l'effet al"atoire 
+  # sigma.a ~ dunif(0,100)  
   
   # # Régions
   b[1] ~ dnorm(0,0.001) # catégorie de référence # Région 1 =
@@ -322,7 +331,6 @@ chicks.mod.rgn.nao2 <- function(){
   c.quad ~ dnorm(0,0.001)
 }
 
-set.seed(2026)
 chicks.rgn.nao2 <- jags(data = data.rgn.nao2,
                         inits = inits,
                         parameters.to.save = params,
@@ -330,7 +338,8 @@ chicks.rgn.nao2 <- jags(data = data.rgn.nao2,
                         n.chains = 2,
                         n.iter = 7500,
                         n.burnin = 2500,
-                        n.thin = 1)
+                        n.thin = 1,,
+                        jags.seed = 2026)
 ### Convergence ---------------------------------------------------------------- 
 # traceplots
 traceplot(chicks.rgn.nao2, ask = FALSE, mfrow = c(2,3)) 
